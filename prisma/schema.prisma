@@ -1,0 +1,254 @@
+generator client {
+  provider = "prisma-client-js"
+  
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model account {
+  accountId     Int         @id @default(autoincrement())
+  password      String
+  accountTypeId Int
+  status        String
+  userName      String
+  Salt          String
+  accounttype   accounttype @relation(fields: [accountTypeId], references: [accountTypeId], map: "Account_accountTypeId_fkey")
+  customer      customer?
+
+  @@index([accountTypeId], map: "Account_accountTypeId_fkey")
+}
+
+model accounttype {
+  accountTypeId   Int       @id @default(autoincrement())
+  accountTypeName String
+  account         account[]
+}
+
+model bill {
+  billId      Int          @id @default(autoincrement())
+  customerId  Int
+  numberPhone String
+  address     String
+  statusId    Int
+  createAt    DateTime     @default(now())
+  customer    customer     @relation(fields: [customerId], references: [customerId], map: "Bill_customerId_fkey")
+  statusbill  statusbill   @relation(fields: [statusId], references: [statusId], map: "Bill_statusId_fkey")
+  billdetail  billdetail[]
+
+  @@index([customerId], map: "Bill_customerId_fkey")
+  @@index([statusId], map: "Bill_statusId_fkey")
+}
+
+model billdetail {
+  billDetailId   Int            @id @default(autoincrement())
+  billId         Int
+  quantity       Int
+  totalPrice     Float
+  id             Int
+  bill           bill           @relation(fields: [billId], references: [billId], map: "BillDetail_billId_fkey")
+  productvariant productvariant @relation(fields: [id], references: [id], map: "BillDetail_id_fkey")
+  rating         rating?
+
+  @@index([billId], map: "BillDetail_billId_fkey")
+  @@index([id], map: "BillDetail_id_fkey")
+}
+
+model cart {
+  cartId         Int            @id @default(autoincrement())
+  id             Int
+  customerId     Int
+  quantity       Int
+  customer       customer       @relation(fields: [customerId], references: [customerId], map: "Cart_customerId_fkey")
+  productvariant productvariant @relation(fields: [id], references: [id], map: "Cart_id_fkey")
+
+  @@index([customerId], map: "Cart_customerId_fkey")
+  @@index([id], map: "Cart_id_fkey")
+}
+
+model categories {
+  categoryId       Int           @id @default(autoincrement())
+  categoryName     String
+  parentCategoryId Int?
+  status           String
+  products         products[]
+  varianttype      varianttype[]
+}
+
+model customer {
+  customerId      Int               @id @default(autoincrement())
+  accountId       Int               @unique(map: "Customer_accountId_key")
+  customerName    String
+  avatar          String?
+  email           String
+  birthday        DateTime
+  address         String
+  gender          String
+  status          String
+  nickName        String?
+  numberPhone     String?
+  bill            bill[]
+  cart            cart[]
+  account         account           @relation(fields: [accountId], references: [accountId], map: "Customer_accountId_fkey")
+  deliveryaddress deliveryaddress[]
+  follower        follower[]
+  message         message[]
+  notification    notification[]
+  rating          rating[]
+  shop            shop?
+}
+
+model deliveryaddress {
+  addressId     Int      @id @default(autoincrement())
+  customerId    Int
+  addressDetail String
+  customer      customer @relation(fields: [customerId], references: [customerId], map: "DeliveryAddress_customerId_fkey")
+
+  @@index([customerId], map: "DeliveryAddress_customerId_fkey")
+}
+
+model follower {
+  followerId Int      @id @default(autoincrement())
+  customerId Int
+  shopId     Int
+  createAt   DateTime @default(now())
+  customer   customer @relation(fields: [customerId], references: [customerId], map: "Follower_customerId_fkey")
+  shop       shop     @relation(fields: [shopId], references: [shopId], map: "Follower_shopId_fkey")
+
+  @@index([customerId], map: "Follower_customerId_fkey")
+  @@index([shopId], map: "Follower_shopId_fkey")
+}
+
+model message {
+  messageId  Int                @id @default(autoincrement())
+  senderId   Int
+  senderType message_senderType
+  customerId Int?
+  shopId     Int?
+  content    String
+  isRead     Boolean            @default(false)
+  createdAt  DateTime           @default(now())
+  customer   customer?          @relation(fields: [customerId], references: [customerId], map: "Message_customerId_fkey")
+  shop       shop?              @relation(fields: [shopId], references: [shopId], map: "Message_shopId_fkey")
+
+  @@index([customerId], map: "Message_customerId_fkey")
+  @@index([shopId], map: "Message_shopId_fkey")
+}
+
+model notification {
+  notifyId         Int              @id @default(autoincrement())
+  notifyTypeId     Int
+  customerId       Int
+  notifyName       String
+  sentAt           DateTime         @default(now())
+  status           String
+  customer         customer         @relation(fields: [customerId], references: [customerId], map: "Notification_customerId_fkey")
+  notificationtype notificationtype @relation(fields: [notifyTypeId], references: [notifyTypeId], map: "Notification_notifyTypeId_fkey")
+
+  @@index([customerId], map: "Notification_customerId_fkey")
+  @@index([notifyTypeId], map: "Notification_notifyTypeId_fkey")
+}
+
+model notificationtype {
+  notifyTypeId   Int            @id @default(autoincrement())
+  notifyTypeName String
+  notification   notification[]
+}
+
+model products {
+  productId      Int              @id @default(autoincrement())
+  productName    String
+  categoryId     Int
+  productDes     String           @db.Text
+  shopId         Int
+  img            String
+  price          Float
+  status         String           @default("pending")
+  categories     categories       @relation(fields: [categoryId], references: [categoryId], map: "Products_categoryId_fkey")
+  shop           shop             @relation(fields: [shopId], references: [shopId], map: "Products_shopId_fkey")
+  productvariant productvariant[]
+
+  @@index([categoryId], map: "Products_categoryId_fkey")
+  @@index([shopId], map: "Products_shopId_fkey")
+}
+
+model productvariant {
+  id           Int          @id @default(autoincrement())
+  productId    Int
+  typeValueId  Int
+  quantity     Int
+  img          String
+  price        Float
+  billdetail   billdetail[]
+  cart         cart[]
+  products     products     @relation(fields: [productId], references: [productId], map: "ProductVariant_productId_fkey")
+  variantvalue variantvalue @relation(fields: [typeValueId], references: [typeValueId], map: "ProductVariant_typeValueId_fkey")
+
+  @@index([productId], map: "ProductVariant_productId_fkey")
+  @@index([typeValueId], map: "ProductVariant_typeValueId_fkey")
+}
+
+model rating {
+  ratingId     Int        @id @default(autoincrement())
+  billDetailId Int        @unique(map: "Rating_billDetailId_key")
+  customerId   Int
+  ratingValue  Int
+  comment      String
+  status       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  billdetail   billdetail @relation(fields: [billDetailId], references: [billDetailId], map: "Rating_billDetailId_fkey")
+  customer     customer   @relation(fields: [customerId], references: [customerId], map: "Rating_customerId_fkey")
+
+  @@index([customerId], map: "Rating_customerId_fkey")
+}
+
+model shop {
+  shopId          Int        @id @default(autoincrement())
+  customerId      Int        @unique(map: "Shop_customerId_key")
+  shopName        String
+  shopAddress     String
+  shopAvatar      String?
+  shopBanner      String?
+  shopNumberPhone String
+  emailShop       String
+  totalSales      Int
+  totalProduct    Int
+  status          String
+  follower        follower[]
+  message         message[]
+  products        products[]
+  customer        customer   @relation(fields: [customerId], references: [customerId], map: "Shop_customerId_fkey")
+}
+
+model statusbill {
+  statusId   Int    @id @default(autoincrement())
+  statusName String
+  bill       bill[]
+}
+
+model varianttype {
+  typeId       Int            @id @default(autoincrement())
+  typeName     String
+  categoryId   Int
+  categories   categories     @relation(fields: [categoryId], references: [categoryId], map: "VariantType_categoryId_fkey")
+  variantvalue variantvalue[]
+
+  @@index([categoryId], map: "VariantType_categoryId_fkey")
+}
+
+model variantvalue {
+  typeValueId    Int              @id @default(autoincrement())
+  typeId         Int
+  typeValue      String
+  productvariant productvariant[]
+  varianttype    varianttype      @relation(fields: [typeId], references: [typeId], map: "VariantValue_typeId_fkey")
+
+  @@index([typeId], map: "VariantValue_typeId_fkey")
+}
+
+enum message_senderType {
+  CUSTOMER
+  SHOP
+}
